@@ -1,0 +1,8 @@
+faker==26.0.0
+mysql-connector-python==9.0.0
+python-dotenv==1.0.1
+
+# CREATE USER 'edusmart'@'localhost' IDENTIFIED BY 'motdepasse';
+# GRANT ALL PRIVILEGES ON edusmart_learning.* TO 'edusmart'@'localhost';
+# FLUSH PRIVILEGES;
+# EXIT;

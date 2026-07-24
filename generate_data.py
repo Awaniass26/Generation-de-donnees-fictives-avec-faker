@@ -1,24 +1,24 @@
 """
 Génération de données fictives pour edusmart_learning (MySQL)
-avec anomalies volontaires (cf. cahier des charges).
+avec anomalies volontaires.
 
 Usage :
     source venv/bin/activate
     python generate_data.py
 """
 
-import os
+import os #pour récupérer les variables d'environnement qui contiennent les infos de connexion à la base
 import uuid
 import random
 from datetime import datetime, timedelta
 
 import mysql.connector
 from faker import Faker
-from dotenv import load_dotenv
+from dotenv import load_dotenv #pour charger les variables d'environnement depuis un fichier .env
 
 load_dotenv()
 fake = Faker("fr_FR")
-random.seed(42)  # reproductibilité (optionnel, enlève si tu veux du vrai aléatoire)
+random.seed(42)  #pour reproductibilité des données générées
 
 # ---------------------------------------------------------
 # Connexion

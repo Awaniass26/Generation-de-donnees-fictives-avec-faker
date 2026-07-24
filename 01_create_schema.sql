@@ -4,7 +4,7 @@
 -- =========================================================
 
 CREATE DATABASE IF NOT EXISTS edusmart_learning
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; --permet de gérer les emojis et caractères spéciaux
 
 USE edusmart_learning;
 
@@ -20,7 +20,7 @@ CREATE TABLE modules (
     niveau         VARCHAR(30)   NOT NULL,   -- Débutant, Intermédiaire, Avancé
     duree_heures   INT,
     actif          BOOLEAN       DEFAULT TRUE,
-    CONSTRAINT chk_duree_heures CHECK (duree_heures > 0)
+    CONSTRAINT chk_duree_heures CHECK (duree_heures > 0) 
 );
 
 -- ---------------------------------------------------------
@@ -30,7 +30,7 @@ DROP TABLE IF EXISTS cours;
 CREATE TABLE cours (
     id_cours       CHAR(36)      PRIMARY KEY,
     id_module      CHAR(36),
-    code_cours     VARCHAR(30)   NOT NULL,   -- ex: COURSE-01 (recommence à chaque module)
+    code_cours     VARCHAR(30)   NOT NULL,   
     titre          VARCHAR(200)  NOT NULL,
     ordre          INT,
     duree_minutes  INT,
@@ -94,11 +94,6 @@ CREATE TABLE progression (
     pourcentage    NUMERIC(5,2), -- volontairement >100 ou <0 dans les données
     dernier_cours  CHAR(36)      NULL,
     date_maj       DATETIME      DEFAULT CURRENT_TIMESTAMP
-    -- Pas de contrainte FK stricte sur id_module ici,
-    -- car le cahier des charges demande d'injecter des "modules inexistants".
-    -- Si tu veux la FK quand même, active la ligne ci-dessous
-    -- et génère les anomalies via un id_module valide mais orphelin ensuite.
-    -- , CONSTRAINT fk_progression_module FOREIGN KEY (id_module) REFERENCES modules(id_module)
 );
 
 -- ---------------------------------------------------------

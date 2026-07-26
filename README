@@ -1,0 +1,142 @@
+# edusmart_learning
+
+## Contexte
+Cette base de données simule une plateforme d'apprentissage en ligne. Elle a été générée automatiquement avec Python + Faker et contient volontairement des anomalies de données (valeurs manquantes, doublons, incohérences) pour un exercice de nettoyage et d'analyse de données.
+
+## Contenu du projet
+- `01_create_schema.sql` : crée les 6 tables, la structure et les contraintes.
+- `generate_data.py` : génère les données fictives et insère les anomalies.
+- `requirements.txt` : dépendances Python (`faker`, `mysql-connector-python`, `python-dotenv`).
+- `.env.example` : modèle de configuration pour la connexion MySQL.
+- `export_database.sh` : exporte la base complète dans un fichier SQL.
+- `export_csv.sh` : exporte chaque table au format CSV.
+
+## Schéma relationnel
+```
+modules (1) ──< (N) cours (1) ──< (N) quiz (1) ──< (N) notes
+   │
+   └──< (N) progression
+
+student_code ──< (N) temps_connexion
+```
+
+## Tables principales
+
+### 1. `modules`
+Regroupe les cours par thématique.
+- `id_module` : PK UUID
+- `code_module` : format `MOD-{CATEGORIE}-{NN}` (ex. `MOD-IA-01`)
+- `categorie`
+- `niveau`
+- `duree_heures`
+- `actif`
+
+### 2. `cours`
+Leçons appartenant à un module.
+- `id_cours` : PK UUID
+- `id_module` : FK → `modules`
+- `code_cours` : format `COURSE-NNNN` (numérotation globale unique)
+- `titre`
+- `ordre`
+- `duree_minutes`
+- `type_cours`
+- `statut`
+
+### 3. `quiz`
+Quiz associés à un cours.
+- `id_quiz` : PK UUID
+- `id_cours` : FK → `cours`
+- `code_quiz` : format `QUIZ-NNNN` (numérotation globale unique)
+- `titre`
+- `nb_questions`
+- `score_max`
+- `duree_minutes`
+
+### 4. `notes`
+Résultats des étudiants aux quiz.
+- `id_note` : PK UUID
+- `id_quiz` : FK → `quiz`
+- `student_code` : format `LMS-000001` (pas de table `etudiants` dans ce modèle)
+- `score`
+- `tentative`
+- `valide`
+- `date_passage`
+
+### 5. `progression`
+Suivi de l'avancement par étudiant et par module.
+- `id_progression` : PK UUID
+- `student_code`
+- `id_module` (pas de FK stricte, volontaire)
+- `pourcentage`
+- `dernier_cours`
+- `date_maj`
+
+### 6. `temps_connexion`
+Historique des connexions des étudiants.
+- `id_connexion` : PK UUID
+- `student_code`
+- `date_connexion`
+- `date_deconnexion`
+- `duree_minutes`
+- `appareil`
+- `navigateur`
+- `adresse_ip`
+
+## Anomalies incluses volontairement
+Ces incohérences sont intentionnelles. Elles servent à l'exercice et ne doivent pas être « corrigées » dans la source de données.
+
+### Exemples d'anomalies
+- `modules` : catégories écrites différemment (`Data`, `DATA`, `data science`)
+- `modules` : modules inactifs
+- `cours` : titres dupliqués
+- `quiz` : durées incohérentes (trop courtes ou trop longues)
+- `progression` : pourcentage > 100% ou négatif
+- `progression` : références à des modules inexistants
+- `temps_connexion` : connexions sans déconnexion
+- `temps_connexion` : durées négatives
+- `temps_connexion` : adresses IP invalides
+- `temps_connexion` : appareils écrits de façon variable (`Mobile`, `mobile`, `Téléphone`, etc.)
+
+### Requêtes de détection utiles
+```sql
+SELECT DISTINCT categorie FROM modules;
+SELECT * FROM modules WHERE actif = FALSE;
+SELECT titre, COUNT(*) FROM cours GROUP BY titre HAVING COUNT(*) > 1;
+SELECT * FROM quiz WHERE duree_minutes <= 2 OR duree_minutes >= 400;
+SELECT * FROM progression WHERE pourcentage > 100 OR pourcentage < 0;
+SELECT p.*
+FROM progression p
+LEFT JOIN modules m ON p.id_module = m.id_module
+WHERE m.id_module IS NULL;
+SELECT * FROM temps_connexion WHERE date_deconnexion IS NULL;
+SELECT * FROM temps_connexion WHERE duree_minutes < 0;
+SELECT * FROM temps_connexion
+WHERE adresse_ip NOT REGEXP '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'
+  AND adresse_ip NOT LIKE '%:%';
+SELECT DISTINCT appareil FROM temps_connexion;
+```
+
+## Import / utilisation des données
+
+### Option A — Import SQL complet
+Recrée la base avec structure et données.
+```bash
+mysql -u <user> -p <nom_de_votre_base> < edusmart_learning_export_<date>.sql
+```
+
+### Option B — Fichiers CSV
+Pour analyse dans Excel, Pandas, Power BI, etc.
+- Dézipper `edusmart_csv_export_<date>.zip`
+- Chaque table est exportée séparément en CSV : `modules.csv`, `cours.csv`, `quiz.csv`, `notes.csv`, `progression.csv`, `temps_connexion.csv`
+
+> Les CSV ne conservent pas les contraintes relationnelles (FK). Ils sont adaptés à l'analyse, mais pas à la reconstruction d'une base relationnelle stricte.
+
+## Volumétrie indicative
+- `modules` : ~400 lignes
+- `cours` : ~2955 lignes
+- `quiz` : ~1 768 lignes
+- `notes` : ~300 000 lignes
+- `progression` : 30031
+- `temps_connexion` : ~50 000 lignes
+
+
